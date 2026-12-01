@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%" translate="no" class="notranslate">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <!-- ブラウザの自動翻訳を抑止（Android Chrome 等で文字ノードが差し替えられ、表示が更新されなくなるため） -->
+    <meta name="google" content="notranslate" />
+    <title>%WEB_TITLE%</title>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="root"></div>
+
+    <!-- オフライン対応：サービスワーカーの登録（https のときだけ） -->
+    <script>
+      (function () {
+        if (!("serviceWorker" in navigator) || location.protocol !== "https:") return;
+
+        // このページが読み込まれた版（デプロイ時に generate-sw.js が埋め込む印）
+        function pageVersion() {
+          var m = document.querySelector('meta[name="ttdm-version"]');
+          return m ? m.getAttribute("content") : null;
+        }
+
+        // サービスワーカーの版を問い合わせ、ページの版と違うときだけアプリへ知らせる。
+        // （ネット接続時は最新の HTML が先に届くため、サービスワーカーの入れ替えより前に
+        //   すでに最新を表示していることが多い。その場合は通知しない）
+        function askVersion() {
+          var c = navigator.serviceWorker.controller;
+          if (c && pageVersion()) c.postMessage({ type: "GET_VERSION" });
+        }
+        navigator.serviceWorker.addEventListener("message", function (e) {
+          var d = e.data;
+          if (d && d.type === "VERSION" && pageVersion() && d.version !== pageVersion()) {
+            window.__swUpdateReady = true;
+            window.dispatchEvent(new Event("sw-update-ready"));
+          }
+        });
+
+        // 新しいサービスワーカーに入れ替わったとき（初回インストールのときは確認しない）
+        var hadController = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.addEventListener("controllerchange", function () {
+          if (hadController) askVersion();
+          hadController = true;
+        });
+
+        window.addEventListener("load", function () {
+          navigator.serviceWorker
+            .register("/sw.js")
+            .then(function (reg) {
+              askVersion();
+              // アプリを開いたままでも、画面に戻ったときに更新を確認する
+              document.addEventListener("visibilitychange", function () {
+                if (document.visibilityState === "visible") {
+                  reg.update().catch(function () {});
+                }
+              });
+            })
+            .catch(function (e) {
+              console.warn("Service worker registration failed", e);
+            });
+        });
+      })();
+    </script>
+  </body>
+</html>

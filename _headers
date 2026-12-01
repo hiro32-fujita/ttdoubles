@@ -1,0 +1,9 @@
+# Cloudflare Pages のヘッダー設定（dist のルートに _headers として配信される）
+# サービスワーカーと HTML は、常にサーバーへ最新かを確認させる。
+# （sw.js が古いまま HTTP キャッシュに残ると、更新版が端末に届かなくなる）
+/sw.js
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache
